@@ -50,7 +50,7 @@ class AppPreferencesRepository(private val context: Context) {
         val AI_CHAT_JSON = stringPreferencesKey("ai_chat_json")
     }
 
-    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+    private fun prefsToSettings(prefs: androidx.datastore.preferences.core.Preferences): AppSettings =
         AppSettings(
             autoSpeak = prefs[Keys.AUTO_SPEAK] ?: true,
             liveTranslateWhileTyping = prefs[Keys.LIVE_TYPING] ?: true,
@@ -67,7 +67,8 @@ class AppPreferencesRepository(private val context: Context) {
             iqdPerUsd = prefs[Keys.IQD_PER_USD] ?: 1500L,
             lastSeenVersion = prefs[Keys.LAST_SEEN_VERSION] ?: "",
         )
-    }
+
+    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map(::prefsToSettings)
 
     val historyFlow: Flow<List<HistoryEntry>> = context.dataStore.data.map { prefs ->
         val raw = prefs[Keys.HISTORY_JSON] ?: return@map emptyList()
@@ -113,7 +114,7 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
         context.dataStore.edit { prefs ->
-            val current = settingsFlow.first()
+            val current = prefsToSettings(prefs)
             val next = transform(current)
             prefs[Keys.AUTO_SPEAK] = next.autoSpeak
             prefs[Keys.LIVE_TYPING] = next.liveTranslateWhileTyping

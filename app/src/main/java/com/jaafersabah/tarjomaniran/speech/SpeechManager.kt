@@ -35,8 +35,10 @@ class SpeechManager(
     private val ttsCacheDir = File(context.cacheDir, "tts_audio").apply { mkdirs() }
 
     init {
-        systemTts = TextToSpeech(context.applicationContext) { status ->
-            systemTtsReady = (status == TextToSpeech.SUCCESS)
+        runCatching {
+            systemTts = TextToSpeech(context.applicationContext) { status ->
+                systemTtsReady = (status == TextToSpeech.SUCCESS)
+            }
         }
     }
 

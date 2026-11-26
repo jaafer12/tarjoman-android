@@ -268,12 +268,18 @@ object IranKnowledgeBase {
      * Generates a crystal-clear Iraqi-Arabic phonetic pronunciation string for any Persian sentence!
      * Uses exact lexicon lookup first, and falls back to Google Romanization -> Arabic phonetic mapping or Persian script rules.
      */
-    fun toArabicPronunciation(persianText: String, latinRomanization: String = ""): String {
+    fun toArabicPronunciation(
+        persianText: String,
+        latinRomanization: String = "",
+        checkPhrasebook: Boolean = true,
+    ): String {
         val trimmed = persianText.trim()
         if (trimmed.isEmpty()) return ""
 
-        // Check if entire phrase matches our phrasebook first
-        phrasePronLookup[normalizeKey(trimmed)]?.let { return it }
+        // Check if entire phrase matches our phrasebook first (skipped during static initialization)
+        if (checkPhrasebook) {
+            phrasePronLookup[normalizeKey(trimmed)]?.let { return it }
+        }
 
         val faWords = trimmed.split(Regex("\\s+"))
         val romWords = latinRomanization.trim()
@@ -624,7 +630,7 @@ object IranKnowledgeBase {
                 PhraseItem(
                     ar = "${it.realIraqiMeaning.substringBefore('—').substringBefore('.')} (${it.literalMeaning})",
                     fa = it.phraseFa,
-                    pronAr = toArabicPronunciation(it.phraseFa),
+                    pronAr = toArabicPronunciation(it.phraseFa, checkPhrasebook = false),
                     note = "الرد الإيراني المناسب: ${it.suggestedReplyFa} (${it.suggestedReplyPron})",
                 )
             },
@@ -743,24 +749,28 @@ object IranKnowledgeBase {
             .trim()
             .lowercase()
 
-    private val exactArToPhrase: Map<String, PhraseItem>
-    private val exactFaToPhrase: Map<String, PhraseItem>
-    private val phrasePronLookup: Map<String, String>
-
-    init {
-        val arMap = mutableMapOf<String, PhraseItem>()
-        val faMap = mutableMapOf<String, PhraseItem>()
-        val pronMap = mutableMapOf<String, String>()
-        for (cat in PHRASE_CATEGORIES) {
-            for (item in cat.items) {
-                arMap[normalizeKey(item.ar)] = item
-                faMap[normalizeKey(item.fa)] = item
-                pronMap[normalizeKey(item.fa)] = item.pronAr
+    private val exactArToPhrase: Map<String, PhraseItem> by lazy {
+        buildMap {
+            for (cat in PHRASE_CATEGORIES) {
+                for (item in cat.items) put(normalizeKey(item.ar), item)
             }
         }
-        exactArToPhrase = arMap
-        exactFaToPhrase = faMap
-        phrasePronLookup = pronMap
+    }
+
+    private val exactFaToPhrase: Map<String, PhraseItem> by lazy {
+        buildMap {
+            for (cat in PHRASE_CATEGORIES) {
+                for (item in cat.items) put(normalizeKey(item.fa), item)
+            }
+        }
+    }
+
+    private val phrasePronLookup: Map<String, String> by lazy {
+        buildMap {
+            for (cat in PHRASE_CATEGORIES) {
+                for (item in cat.items) put(normalizeKey(item.fa), item.pronAr)
+            }
+        }
     }
 
     fun lookupExactPhrase(text: String, from: Lang): PhraseItem? {
