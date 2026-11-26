@@ -127,6 +127,7 @@ private fun TarjomanMainApp(viewModel: MainViewModel) {
     val convFaOrig by viewModel.convFaOrig.collectAsState()
     val convArTrans by viewModel.convArTrans.collectAsState()
     val convTaarof by viewModel.convTaarof.collectAsState()
+    val handsFreeMode by viewModel.handsFreeMode.collectAsState()
 
     val taxiCards by viewModel.taxiCards.collectAsState()
     val history by viewModel.history.collectAsState()
@@ -266,6 +267,8 @@ private fun TarjomanMainApp(viewModel: MainViewModel) {
                     convTaarof = convTaarof,
                     isListening = isListening,
                     listeningOwner = listeningOwner,
+                    handsFreeMode = handsFreeMode,
+                    onToggleHandsFree = viewModel::toggleHandsFreeMode,
                     onMicToggle = { owner, lang -> requestOrStartMic(owner, lang) },
                     onSendTyped = viewModel::sendConversationText,
                     onSpeak = viewModel::speakText,

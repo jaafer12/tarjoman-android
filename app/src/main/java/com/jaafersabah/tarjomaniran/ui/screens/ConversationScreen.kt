@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,8 @@ fun ConversationScreen(
     convTaarof: TaarofTip?,
     isListening: Boolean,
     listeningOwner: String,
+    handsFreeMode: Boolean,
+    onToggleHandsFree: () -> Unit,
     onMicToggle: (String, Lang) -> Unit,
     onSendTyped: (String, Lang) -> Unit,
     onSpeak: (String, Lang) -> Unit,
@@ -196,16 +199,21 @@ fun ConversationScreen(
         ) {
             if (convTaarof != null) {
                 Text(
-                    "💡 تعارف: «${convTaarof.phraseFa}» = ${convTaarof.realIraqiMeaning.take(42)}...",
+                    "💡 تعارف: «${convTaarof.phraseFa}» = ${convTaarof.realIraqiMeaning.take(36)}...",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                Text(
-                    "وضع المحادثة المزدوج وجهاً لوجه",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                FilterChip(
+                    selected = handsFreeMode,
+                    onClick = onToggleHandsFree,
+                    label = {
+                        Text(
+                            if (handsFreeMode) "🎙️ محادثة مستمرة تلقائية (مفعّلة)" else "🎙️ تفعيل محادثة صوتية مستمرة",
+                            fontSize = 12.sp,
+                        )
+                    },
                 )
             }
 

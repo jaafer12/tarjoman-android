@@ -139,6 +139,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _convTaarof = MutableStateFlow<TaarofTip?>(null)
     val convTaarof: StateFlow<TaarofTip?> = _convTaarof.asStateFlow()
 
+    private val _handsFreeMode = MutableStateFlow(false)
+    val handsFreeMode: StateFlow<Boolean> = _handsFreeMode.asStateFlow()
+
+    fun toggleHandsFreeMode() {
+        val next = !_handsFreeMode.value
+        _handsFreeMode.value = next
+        if (!next) {
+            speechManager.stopListening()
+            _isListening.value = false
+            _listeningOwner.value = ""
+        } else {
+            showToast("تم تفعيل وضع المترجم الصوتي التلقائي المستمر (يتبادل المايك بينك وبين الإيراني تلقائياً!) 🎙️")
+        }
+    }
+
     private val _isAiThinking = MutableStateFlow(false)
     val isAiThinking: StateFlow<Boolean> = _isAiThinking.asStateFlow()
 
@@ -438,11 +453,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _convFaTrans.value = res.translatedText
                     _convFaPron.value = res.arabicPronunciation
                     _convTaarof.value = res.taarofTip
-                    if (settings.value.autoSpeak) speakText(res.translatedText, Lang.FA)
+                    if (settings.value.autoSpeak) {
+                        speechManager.speak(
+                            text = res.translatedText,
+                            lang = Lang.FA,
+                            onSpeakingChanged = { _isSpeaking.value = it },
+                            onFinished = {
+                                if (_handsFreeMode.value) {
+                                    viewModelScope.launch {
+                                        delay(350)
+                                        if (_handsFreeMode.value) toggleMic("conv_fa", Lang.FA)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 } else {
                     _convArTrans.value = res.translatedText
                     _convTaarof.value = res.taarofTip ?: IranKnowledgeBase.detectTaarof(clean, res.translatedText)
-                    if (settings.value.autoSpeak) speakText(res.translatedText, Lang.AR)
+                    if (settings.value.autoSpeak) {
+                        speechManager.speak(
+                            text = res.translatedText,
+                            lang = Lang.AR,
+                            onSpeakingChanged = { _isSpeaking.value = it },
+                            onFinished = {
+                                if (_handsFreeMode.value) {
+                                    viewModelScope.launch {
+                                        delay(350)
+                                        if (_handsFreeMode.value) toggleMic("conv_ar", Lang.AR)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
                 recordHistory(res)
             }.onFailure {
@@ -452,9 +495,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun speakText(text: String, lang: Lang) {
-        speechManager.speak(text, lang) { active ->
-            _isSpeaking.value = active
-        }
+        speechManager.speak(
+            text = text,
+            lang = lang,
+            onSpeakingChanged = { active -> _isSpeaking.value = active },
+        )
     }
 
     fun stopAudio() {
